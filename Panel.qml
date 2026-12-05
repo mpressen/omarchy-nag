@@ -294,7 +294,10 @@ Panel {
   // until the pointer comes onto the bar, then a dimmed icon to click.
   readonly property bool idle: ringingCount === 0 && !upcoming && !opened
   readonly property bool barPeek: !!bar && bar.centerSectionRevealHeld === true && bar.centerHoverRevealSuppressed !== true
-  readonly property bool shown: !idle || barPeek
+  // Omarchy 4.6 dropped the center-section hover peek (centerSectionRevealHeld),
+  // so an idle alarm could no longer be reached: hideWhenIdle false keeps it shown.
+  readonly property bool hideWhenIdle: String(setting("hideWhenIdle", true)) !== "false"
+  readonly property bool shown: !idle || barPeek || !hideWhenIdle
   readonly property int shownSlot: shown ? barSlot : 0
 
   readonly property bool vertical: !!bar && bar.vertical

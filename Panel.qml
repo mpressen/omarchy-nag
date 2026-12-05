@@ -821,7 +821,8 @@ Panel {
     maintainIndicatorReveal: true
     revealHost: root.revealHost
     slotSize: root.barSlot
-    tooltipText: root.sentenceFor(root.ringingCount > 0 ? root.alarms[0] : root.nextAlarm)
+    // The countdown already shows in the bar; clicking lists every alarm.
+    tooltipText: "Reminders"
     // Right click goes straight to the settings.
     onPressed: function(b) {
       if (b === Qt.RightButton) root.toggleSettings()

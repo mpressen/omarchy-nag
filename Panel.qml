@@ -325,7 +325,14 @@ Panel {
     repeat: true
     running: !root.revealHost
     triggeredOnStart: true
-    onTriggered: root.revealHost = root.findRevealHost()
+    onTriggered: {
+      root.revealHost = root.findRevealHost()
+      // The indicators' invisible hover zone reaches over this widget's slot
+      // and would swallow its hover (no tooltip): stack the slot above it.
+      for (var p = root.parent, n = 0; p && n < 8; p = p.parent, n++) {
+        if (String(p).indexOf("ModuleSlot") === 0) { p.z = 1; break }
+      }
+    }
   }
   readonly property int shownSlot: shown ? barSlot : 0
 

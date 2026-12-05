@@ -293,11 +293,40 @@ Panel {
   // With no alarm coming up, Nag behaves like Omarchy's indicators: no slot
   // until the pointer comes onto the bar, then a dimmed icon to click.
   readonly property bool idle: ringingCount === 0 && !upcoming && !opened
-  readonly property bool barPeek: !!bar && bar.centerSectionRevealHeld === true && bar.centerHoverRevealSuppressed !== true
-  // Omarchy 4.6 dropped the center-section hover peek (centerSectionRevealHeld),
-  // so an idle alarm could no longer be reached: hideWhenIdle false keeps it shown.
-  readonly property bool hideWhenIdle: String(setting("hideWhenIdle", true)) !== "false"
-  readonly property bool shown: !idle || barPeek || !hideWhenIdle
+  readonly property bool barPeek: (!!bar && bar.centerSectionRevealHeld === true && bar.centerHoverRevealSuppressed !== true)
+    || (!!revealHost && revealHost.revealInactiveIndicators === true)
+  readonly property bool shown: !idle || barPeek
+
+  // Omarchy 4.6 reveals the inactive indicators when the pointer is over them
+  // (omarchy.indicators); this widget follows that same reveal, so the center
+  // icons all appear dimmed together on hover. Found by walking up the bar's
+  // item tree, since the plugin API doesn't expose other widgets.
+  property var revealHost: null
+  function findIndicators(item, depth) {
+    if (!item || depth > 8) return null
+    if (item.moduleName === "omarchy.indicators" && item.revealInactiveIndicators !== undefined) return item
+    var kids = item.children || []
+    for (var i = 0; i < kids.length; i++) {
+      var found = findIndicators(kids[i], depth + 1)
+      if (found) return found
+    }
+    return null
+  }
+  function findRevealHost() {
+    var p = root.parent
+    for (var up = 0; p && up < 6; up++, p = p.parent) {
+      var found = findIndicators(p, 0)
+      if (found) return found
+    }
+    return null
+  }
+  Timer {
+    interval: 500
+    repeat: true
+    running: !root.revealHost
+    triggeredOnStart: true
+    onTriggered: root.revealHost = root.findRevealHost()
+  }
   readonly property int shownSlot: shown ? barSlot : 0
 
   readonly property bool vertical: !!bar && bar.vertical
@@ -779,8 +808,11 @@ Panel {
     id: button
     visible: root.shown
     opacity: root.idle ? 0.45 : 1
+    dimmed: root.idle
     anchors.fill: parent
     bar: root.bar
+    maintainIndicatorReveal: true
+    revealHost: root.revealHost
     slotSize: root.barSlot
     tooltipText: root.sentenceFor(root.ringingCount > 0 ? root.alarms[0] : root.nextAlarm)
     // Right click goes straight to the settings.
